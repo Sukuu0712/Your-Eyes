@@ -1,16 +1,73 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascii-Pixel</title>
 <style>
-  body { margin: 0; min-height: 100vh; background: #000;
+  body { margin: 0; height: 100vh; overflow: hidden; background: #000;
          display: flex; align-items: center; justify-content: center; }
-  img { width: 100%; max-width: 900px; }
+  /* fill the screen while keeping the 2.7 : 1 shape of the GIF */
+  #box { position: relative; width: min(100vw, 270vh); aspect-ratio: 2.7; }
+  img, canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  img { visibility: hidden; }
 </style>
 </head>
 <body>
-<img src="demo.gif" alt="Dotted eye animation">
+<div id="box">
+  <img id="eyes" alt="Dotted eye animation">
+  <canvas id="fx" width="1080" height="400"></canvas>
+</div>
+<script>
+// Timing in seconds
+const STATIC = 0.4;    // pure static noise
+const FORM = 1.0;      // noise turns into eyes
+const RESTART = 20;    // start again after this long
+const DOT = 8;         // size of one noise dot
+
+const eyes = document.getElementById("eyes");
+const canvas = document.getElementById("fx");
+const ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+const cols = W / DOT, rows = H / DOT;
+// every dot disappears at its own random moment
+const when = Array.from({ length: cols * rows }, Math.random);
+let start = null;
+
+eyes.onload = () => {
+  eyes.style.visibility = "visible";
+  requestAnimationFrame(draw);
+};
+ctx.fillStyle = "#000";
+ctx.fillRect(0, 0, W, H);
+eyes.src = "demo.gif";
+
+function drawNoise(progress) {
+  for (let i = 0; i < when.length; i++) {
+    if (when[i] < progress) continue;
+    const x = (i % cols) * DOT, y = Math.floor(i / cols) * DOT;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(x, y, DOT, DOT);
+    const v = Math.random() < 0.45 ? Math.floor(Math.random() * 255) : 0;
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(x, y, DOT - 2, DOT - 2);
+  }
+}
+
+function draw(now) {
+  if (start === null) {
+    start = now;
+    setTimeout(() => location.reload(), RESTART * 1000);
+  }
+  const t = (now - start) / 1000;
+  ctx.clearRect(0, 0, W, H);
+
+  // the transition runs only at the start, then the eyes play freely
+  if (t < STATIC + FORM) {
+    drawNoise((t - STATIC) / FORM);
+    requestAnimationFrame(draw);
+  }
+}
+</script>
 </body>
 </html>
