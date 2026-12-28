@@ -5,12 +5,12 @@ import numpy as np
 import pygame
 
 VIDEO_PATH = "inuu_eye.mp4"
-COLS = 150      # chaudai mein kitne dots
-SLOW = 3        # 1 = normal, 3 = teen guna slow
-EDGE = 1.4      # outline kitni ubhre
-TOP, BOTTOM = 0.21, 0.82  # video ka kaunsa hissa dikhe (naak kaatne ke liye)
+COLS = 150      # number of dots across
+SLOW = 3        # 1 = normal, 3 = three times slower
+EDGE = 1.4      # outline sharpness
+TOP, BOTTOM = 0.21, 0.82  # visible part of the video (crops the nose)
 
-if sys.platform == "win32":  # Windows scaling se window dhundhli na ho
+if sys.platform == "win32":  # stop Windows scaling from blurring the window
     import ctypes
     ctypes.windll.user32.SetProcessDPIAware()
 
@@ -24,19 +24,19 @@ while True:
     frames.append(frame[int(hh * TOP):int(hh * BOTTOM)])
 cap.release()
 if not frames:
-    sys.exit("Video nahi khuli. inuu_eye.mp4 isi folder mein rakho.")
-frames += frames[::-1]  # seedha, phir ulta: loop smooth
+    sys.exit("Could not open the video. Keep inuu_eye.mp4 in this folder.")
+frames += frames[::-1]  # forward then backward for a smooth loop
 
 h, w = frames[0].shape[:2]
 ROWS = round(COLS * h / w)
 
 pygame.init()
-# 9:16 (reel / phone) window, laptop screen mein poori aa jaye
+# 9:16 (reel / phone) window that fits on a laptop screen
 win_h = min(960, pygame.display.Info().current_h - 120)
 win_w = win_h * 9 // 16
 screen = pygame.display.set_mode((win_w, win_h))
 pygame.display.set_caption("ASCII Eyes")
-CELL = 18       # andar bada banake chhota karte hain: dots saaf
+CELL = 18       # draw large, then scale down for clean dots
 big = pygame.Surface((COLS * CELL, ROWS * CELL))
 video_h = round(win_w * h / w)
 clock = pygame.time.Clock()
@@ -58,7 +58,7 @@ while running:
     sharp = lum + EDGE * (lum - cv2.blur(lum, (9, 9)))
     lo, hi = np.percentile(lum, (5, 95))
     t = np.clip((sharp - lo) / max(hi - lo, 1), 0, 1)
-    k = (40 + 215 * t) / np.maximum(lum, 1)  # roshni, asli colour ke saath
+    k = (40 + 215 * t) / np.maximum(lum, 1)  # brightness, keeping the original colour
     rgb = np.clip(small[:, :, ::-1] * k[:, :, None], 0, 255).astype(np.uint8)
 
     big.fill((0, 0, 0))
